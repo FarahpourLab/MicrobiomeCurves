@@ -210,8 +210,10 @@ benchmarking route, described later, and the form `taxa_demo` is stored in:
 taxa_demo[seq_len(4), seq_len(5)]
 ```
 
-`taxa_demo` is simulated, with 12 taxa, 10 subjects and 7 time points. It
-carries both forms of missingness the package recognises.
+`taxa_demo` contains data from the BONUS cohort, with 833 taxa and 64
+subjects whose IDs begin with B, across 7 time points numbered 0 to 6. Of
+the 448 subject-by-time combinations, 319 have fully observed columns and
+the remaining 129 have no column.
 
 # What is missing, and why
 
@@ -219,13 +221,14 @@ Before fitting anything, ask what the table is actually missing:
 
 ```{r detect}
 info <- mc_detect_missing(taxa_demo, taxon_col = "OTU_ID")
-info$missing
+head(info$missing)
 ```
 
-Two reasons appear:
+The package recognises two reasons for missingness, of which only
+`absent_column` occurs in `taxa_demo`.
 
-* `absent_column`: a subject has no column at that time point.
-* `all_na`: the column exists but every taxon in it is `NA`.
+* `absent_column` means the subject has no column at that time point.
+* `all_na` means the column exists and every taxon in it is `NA`.
 
 A sample column must be either fully observed or entirely `NA`. A column
 holding values for some taxa and `NA` for others is neither, and is rejected
@@ -329,7 +332,7 @@ have and score the imputed values. That is a different entry point:
 prep <- mc_prepare(
     dat = taxa_demo,
     taxon_col = "OTU_ID",
-    mask_list = data.frame(rep = "S01", time = 3)
+    mask_list = data.frame(rep = "B148", time = 3)
 )
 
 fit <- mc_fit(prep, C = 1)
@@ -358,7 +361,7 @@ answer different questions. Use `mc_run()` for gaps in study data. Use
 ci <- mc_ci(
     fit = fit,
     species_name = imputed$species[1],
-    rep_id = "S01",
+    rep_id = "B148",
     time_id = 3,
     method = "analytic"
 )
@@ -383,7 +386,7 @@ alt_text <- paste(
 mc_plot(
     fit = fit,
     species_name = imputed$species[1],
-    rep_id = "S01",
+    rep_id = "B148",
     time_id = 3,
     ci_method = "analytic"
 )
