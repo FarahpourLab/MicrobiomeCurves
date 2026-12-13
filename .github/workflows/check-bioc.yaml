@@ -1,11 +1,18 @@
 ## Runs R CMD check and BiocCheck on the three platforms Bioconductor builds
-## on, against Bioconductor devel.
+## on.
 ##
 ## The container job is the authoritative Linux run: it uses the same
 ## bioconductor/bioconductor_docker:devel image the Bioconductor build system
-## uses, so a pass here means a pass on the Linux builder. The macOS and
-## Windows jobs install Bioconductor devel through BiocManager, because no
-## official image exists for them.
+## uses, so a pass here means a pass on the Linux builder, against
+## Bioconductor devel.
+##
+## No official image exists for macOS and Windows, so those jobs install
+## Bioconductor through BiocManager instead, and take the version that
+## matches the R they are running. They cannot track devel: Bioconductor
+## devel requires R devel, and installing R devel on these runners means
+## building every dependency from source, because no binaries are published
+## for it. Devel coverage is the container job's, which is the one
+## Bioconductor itself mirrors.
 
 name: check-bioc
 
@@ -87,7 +94,7 @@ jobs:
           path: check
 
   other-platforms:
-    name: ${{ matrix.os }} / bioc-devel
+    name: ${{ matrix.os }} / bioc-release
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -101,17 +108,20 @@ jobs:
 
       - uses: r-lib/actions/setup-r@v2
         with:
-          # Bioconductor devel tracks R devel; use-public-rspm speeds up
-          # binary installs considerably on macOS and Windows.
+          # use-public-rspm speeds up binary installs considerably on
+          # macOS and Windows.
           r-version: release
           use-public-rspm: true
 
       - uses: r-lib/actions/setup-pandoc@v2
 
-      - name: Point at Bioconductor devel
+      - name: Point at Bioconductor
         run: |
           install.packages("BiocManager")
-          BiocManager::install(version = "devel", ask = FALSE, update = FALSE)
+          # No version pin. BiocManager takes the Bioconductor version that
+          # matches the running R, so this cannot drift out of step with
+          # r-version above the way a pin to "devel" did.
+          BiocManager::install(ask = FALSE, update = FALSE)
         shell: Rscript {0}
 
       - uses: r-lib/actions/setup-r-dependencies@v2
