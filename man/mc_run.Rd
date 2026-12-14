@@ -130,9 +130,18 @@ An object of class \code{"mc_run"}: a list with
 sample names, ordered by subject and then time. Observed values are
 unchanged. A column is added only for a subject-timepoint that had no
 sample; it is named from its subject and time.
-\item \code{metadata}: the metadata with a row for each created sample,
-carrying \code{imputed = TRUE}, so imputed samples stay
-distinguishable from measured ones.
+\item \code{metadata}: one row per sample in the completed table, with
+\code{imputed = TRUE} for created samples.
+The run appends the caller's columns and copies their values for
+measured samples.
+For a created sample, the caller's sample column gets its new name and
+the time column gets the value from a measured sample at the same
+time point.
+Each other column takes the subject's sole non-missing value across
+measured samples, or \code{NA} if there is none or more than one.
+The run warns and omits columns whose names clash with its own, except
+when the caller's sample, subject or time column already uses the
+corresponding name added by the run.
 \item \code{design}: the \code{mc_design} the run was built from.
 \item \code{imputed}: long table of every imputed cell.
 \item \code{missing}: what was missing, and why.
