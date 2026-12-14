@@ -1,0 +1,48 @@
+## Fast check on every push: the testthat suite on Linux only.
+##
+## Packages come as prebuilt binaries from Posit Package Manager and are
+## cached between runs, and the test files run in parallel on the runner's
+## cores. The full R CMD check and BiocCheck on three platforms are in
+## check-bioc.yaml, which runs only when started by hand.
+
+name: quick-tests
+
+on:
+  push:
+    branches: [main, master, devel]
+  pull_request:
+    branches: [main, master, devel]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: linux / tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      TESTTHAT_PARALLEL: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"hard"'
+          extra-packages: |
+            any::testthat
+            any::pkgload
+
+      - name: Run tests
+        run: |
+          testthat::test_local(".", stop_on_failure = TRUE)
+        shell: Rscript {0}
