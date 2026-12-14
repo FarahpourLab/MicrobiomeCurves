@@ -4,7 +4,7 @@
 [![check-bioc](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml/badge.svg)](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml)
 <!-- badges: end -->
 
-Microbial communities in a subject change over time, and sampling each subject repeatedly in a longitudinal study allows these changes to be followed. When a sample is missing, the subject's trajectory is incomplete for every taxon at that time point. MicrobiomeCurves is an R package that imputes missing samples using both the subject's other sampled time points and the trajectories of other subjects.
+MicrobiomeCurves is an R package that imputes missing samples in longitudinal microbiome data, where a sample is one subject at one time point. The package imputes each taxon separately using trajectories that record its values over time for each subject. Each imputed value draws on the subject's own trajectory at its sampled time points and on those of the other subjects.
 
 For each taxon, the package fits a functional principal component analysis (FPCA) model to the subjects' centred log-ratio (CLR) trajectories and predicts each missing value with a 95 per cent prediction interval. The workflow vignette explains the method in detail.
 
