@@ -750,3 +750,112 @@ test_that("min_observed lets a thin subject through when that is intended", {
     expect_s3_class(run, "mc_run")
     expect_true(any(run$imputed$subject == "SUB06"))
 })
+
+# run$metadata keeps every column of the user's metadata. A created sample
+# has no row in the user's table, so its value is filled from the subject's
+# other rows when the subject has one value there, and is NA otherwise.
+carry_fixture <- function() {
+    taxa <- c("Bacteroides", "Faecalibacterium", "Bifidobacterium", "Akkermansia")
+    meta <- expand.grid(
+        SubjectID = paste0("SUB", sprintf("%02d", 1:8)),
+        Day = c(0, 7, 14, 21, 28),
+        KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE
+    )
+    meta <- meta[order(meta$SubjectID, meta$Day), ]
+    meta$SampleID <- sprintf("S%03d", seq_len(nrow(meta)))
+    meta$Arm <- factor(ifelse(
+        meta$SubjectID %in% paste0("SUB0", 1:4), "control", "treated"
+    ))
+    meta$Batch <- rep(c("b1", "b2"), length.out = nrow(meta))
+    meta$Age <- 30 + as.integer(sub("SUB", "", meta$SubjectID))
+    meta <- meta[!(meta$SubjectID == "SUB03" & meta$Day == 14), ]
+    meta <- meta[!(meta$SubjectID == "SUB06" & meta$Day == 21), ]
+    set.seed(1)
+    counts <- matrix(
+        rpois(4 * nrow(meta), lambda = c(420, 200, 80, 35)), nrow = 4,
+        dimnames = list(taxa, meta$SampleID)
+    )
+    list(counts = counts, meta = meta)
+}
+
+carry_run <- function(counts, meta, time_col = "Day", ...) {
+    suppressWarnings(mc_run(
+        counts, meta, "SampleID", "SubjectID", time_col,
+        abundance_type = "raw", C = 1, verbose = FALSE, ...
+    ))
+}
+
+test_that("run$metadata keeps the original columns and fills created rows", {
+    d <- carry_fixture()
+    run <- carry_run(d$counts, d$meta)
+    md <- run$metadata
+
+    expect_true(all(names(d$meta) %in% names(md)))
+
+    made <- md[md$imputed, ]
+    expect_setequal(made$subject, c("SUB03", "SUB06"))
+    # Constant within a subject: filled. Varying within a subject: NA.
+    expect_equal(as.character(made$Arm), c("control", "treated"))
+    expect_equal(made$Age, c(33, 36))
+    expect_true(all(is.na(made$Batch)))
+    # The user's own sample, subject and time columns are filled too.
+    expect_equal(made$SampleID, made$sample)
+    expect_equal(made$SubjectID, made$subject)
+    expect_equal(made$Day, c(14, 21))
+    # Types are kept.
+    expect_true(is.factor(md$Arm))
+    expect_true(is.numeric(md$Day))
+
+    # Measured rows carry the user's values unchanged.
+    obs <- md[!md$imputed, ]
+    src <- d$meta[match(obs$sample, d$meta$SampleID), ]
+    expect_equal(obs$Batch, src$Batch)
+    expect_equal(as.character(obs$Arm), as.character(src$Arm))
+})
+
+test_that("carrying columns does not change any imputed value", {
+    d <- carry_fixture()
+    full <- carry_run(d$counts, d$meta)
+    bare <- carry_run(d$counts, d$meta[, c("SampleID", "SubjectID", "Day")])
+    expect_identical(full$completed, bare$completed)
+    expect_identical(full$imputed, bare$imputed)
+})
+
+test_that("a labelled time column is filled from the same time point", {
+    d <- carry_fixture()
+    m <- d$meta
+    m$Visit <- factor(paste0("V", m$Day / 7), levels = paste0("V", 0:4))
+    run <- carry_run(d$counts, m, time_col = "Visit")
+    made <- run$metadata[run$metadata$imputed, ]
+    expect_equal(as.character(made$Visit), as.character(made$time_label))
+    # Day varies within each subject, so it stays NA on a created row.
+    expect_true(all(is.na(made$Day)))
+})
+
+test_that("a column named like one the run adds warns and is left out", {
+    d <- carry_fixture()
+    m <- d$meta
+    m$imputed <- "user column"
+    expect_warning(
+        run <- mc_run(
+            d$counts, m, "SampleID", "SubjectID", "Day",
+            abundance_type = "raw", C = 1, verbose = FALSE
+        ),
+        "same name"
+    )
+    expect_type(run$metadata$imputed, "logical")
+})
+
+test_that("mc_compare runs on run$metadata after a per-condition run", {
+    skip_if_not_installed("mgcv")
+    d <- carry_fixture()
+    run <- carry_run(d$counts, d$meta, group_col = "Arm")
+    made <- run$metadata[run$metadata$imputed, ]
+    expect_equal(as.character(made$Arm), c("control", "treated"))
+
+    cm <- suppressWarnings(suppressMessages(mc_compare(
+        run$completed, run$metadata, "sample", "subject", "time",
+        group_col = "Arm", taxon_col = "taxon", verbose = FALSE
+    )))
+    expect_equal(nrow(cm$results), nrow(d$counts))
+})
