@@ -4,33 +4,17 @@
 
 # MicrobiomeCurves
 
-<div align="justify">
+Microbial communities in a subject change over time, and sampling each subject repeatedly in a longitudinal study allows these changes to be followed. When a sample is missing, the subject's trajectory is incomplete for every taxon at that time point. A change at that time point, including a response to an intervention, can then be missed. MicrobiomeCurves is an R package that imputes missing samples using both the subject's own time points and the trajectories of other subjects. It returns a completed table for downstream analyses that use the trajectories.
 
-MicrobiomeCurves imputes missing time points in longitudinal microbiome data. Missing samples arise when a subject withdraws or misses a scheduled collection, or when a subject dies or is culled before the time course ends. A collection may also yield too little material to process, fail during DNA extraction or library preparation, degrade during shipping, or produce too few reads to pass quality control.
+The package fits each taxon separately using functional principal component analysis (FPCA) on centred log-ratio (CLR) values. FPCA uses the samples from all subjects to find a mean function, the average CLR value at each time point. It also finds eigenfunctions, which describe the ways subjects' trajectories differ from that average over time. The subject's measured values at its other time points are used with the mean function and eigenfunctions to calculate its imputed value. Every imputed value has a 95 per cent prediction interval.
 
-**[FF: No need to explain the reason. Temporal data with missing points has an established name.]**
+The figure shows missing samples, a fitted trajectory with its prediction interval and imputed value, and a completed table used to cluster subjects by trajectory shape.
 
-The package models each taxon's abundance over time as a smooth trajectory. It borrows recurring patterns across subjects using functional principal component analysis (FPCA) in the PACE formulation. Every imputed value has a 95% interval, and the package draws the trajectories used to infer it.
-
-**[FF: From the first introduction of the method you should emphasize that the final smooth is bot temporally- and replicate-informed. You only mention this at the end of the introduction.]**
-
-The covariance surface that drives FPCA is estimated from the subjects that remain after outlier screening, which removes trajectories that sit far from the rest. When clustering is used, it is estimated from the cluster containing the target subject. This sharing across subjects allows the model to fit data in which each subject has only a few time points.
-
-**[FF:Add "(Taxon 1)" to the title of panel b.]**
-
-**[FF:Add caption to the figure and explain each panel.]**
-
-**[FF:The current format can be confusing because it doesn't make the order of the analyses clear. Wouldn't it be helpful to have a flowchart of the pipeline showing that outlier detection and clustering can be done before the main imputation, if desired?]**
-
-**[FF:Why do you show such similar clusters in panel E? Can't you maintain consistency throughout the image? For example, panel B already shows two clusters of behaviours. Why don't you use this as an example? The same for outliers.]**
-
-![How MicrobiomeCurves imputes a missing sample](man/figures/README-method.png)
-
-The vignette walks through this figure panel by panel.
+![Missing samples, the fitted trajectory with its interval, and the completed table](man/figures/README-overview.png)
 
 ## Installation
 
-MicrobiomeCurves requires R 4.5.0 or later. Its CRAN dependencies are `cluster`, `dplyr`, `fda.usc`, `fdapace`, `ggplot2`, `magrittr`, `patchwork`, `stringr`, `tibble`, `tidyr`, and `withr`. Its Bioconductor dependencies are `S4Vectors`, `SummarizedExperiment`, and `TreeSummarizedExperiment`. It also uses the base R packages `grDevices`, `grid`, `methods`, `stats`, and `utils`. Nothing is installed from GitHub, and no system library beyond R itself is needed.
+MicrobiomeCurves is available as a pre-release on GitHub and requires R 4.5.0 or later. Its dependencies come from CRAN and Bioconductor and install automatically. R is the only system requirement. The installation command also builds the workflow vignette, which you can open from the installed package. Run these commands in R:
 
 ```r
 if (!requireNamespace("remotes", quietly = TRUE))
@@ -42,7 +26,7 @@ remotes::install_github("FarahpourLab/MicrobiomeCurves",
 
 ## Quick start
 
-Provide an abundance table with taxa in the row names and one column per sample. Provide a metadata table with one row per sample. The metadata identifies the sample, subject, and time point.
+The example uses counts for four taxa and follows six subjects at time points 0, 7 and 14. The sample for SUB03 at time point 14 is removed on purpose to leave a gap for the package to fill. The other subjects have samples at all three time points. Create the inputs in R:
 
 ```r
 library(MicrobiomeCurves)
@@ -53,8 +37,8 @@ taxa <- c(
 subjects <- paste0("SUB", sprintf("%02d", 1:6))
 days <- c(0, 7, 14)
 
-# meta: one row per sample, saying which subject it came from and when.
-# Any column names will do; you name them in the call below.
+# One row per sample, naming its subject and its time point. Any column
+# names will do. You name them in the call to mc_run().
 meta <- expand.grid(
     SubjectID = subjects, Day = days,
     KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE
@@ -64,11 +48,11 @@ meta$SampleID <- sprintf("S%03d", seq_len(nrow(meta)))
 meta <- meta[, c("SampleID", "SubjectID", "Day")]
 rownames(meta) <- NULL
 
-# SUB03 missed the day-14 collection, so that sample does not exist.
+# SUB03 missed the day 14 collection. That sample does not exist.
 meta <- meta[!(meta$SubjectID == "SUB03" & meta$Day == 14), ]
 
-# counts: a taxa-by-samples matrix. Taxa in the ROW NAMES, one column per
-# sample, named however the sequencing run named it. Raw counts here.
+# A taxa by samples matrix. Taxa in the row names, one column per sample,
+# named however the sequencing run named it. Raw counts here.
 set.seed(1)
 counts <- matrix(
     rpois(length(taxa) * nrow(meta), lambda = c(420, 200, 80, 35)),
@@ -76,6 +60,8 @@ counts <- matrix(
     dimnames = list(taxa, meta$SampleID)
 )
 ```
+
+Inspect the abundance table and metadata:
 
 ```r
 counts[, 1:5]
@@ -94,9 +80,8 @@ head(meta)
 #> 5     S005     SUB02   7
 #> 6     S006     SUB02  14
 ```
-**[FF:It would be better to explain this before manipulating the data. Explaine there that we deliberately remove one time point.]**
 
-Six subjects at three time points would give 18 samples. This one has 17. The sample for SUB03 at day 14 does not exist, and that is the gap the package fills.
+Six subjects at three time points would give 18 samples. There are 17 samples because SUB03 has no sample at time point 14. The missing sample accounts for one value per taxon, or four imputed values in the completed table. Pass both tables to `mc_run()` and specify the sample, subject and time point columns:
 
 ```r
 run <- mc_run(
@@ -105,10 +90,7 @@ run <- mc_run(
     subject_col    = "SubjectID",
     time_col       = "Day",
     abundance_type = "raw",   # counts; use "clr" if already transformed
-    out_dir        = "results",
-    C = 1                     # pool all subjects when fitting each taxon;
-                              # C = NULL groups similar trajectories instead
-                              # and picks how many groups per taxon
+    C = 1                     # pool all subjects when fitting each taxon
 )
 #> Transforming raw abundances to centred log-ratios.
 #> Design: 4 taxa, 17 samples, 6 subjects, 3 time points.
@@ -119,132 +101,56 @@ run <- mc_run(
 #> Creating 1 empty column(s) for absent samples.
 #> Fitting FPCA model over 4 taxa ...
 #> Done: 4 of 4 cell(s) imputed.
-#> Drawing uncertainty for 4 taxa ...
-#> Wrote 5 file(s) to results: imputed_clr.tsv,
-#>   imputed_relative_abundance.tsv, imputed_counts.tsv,
-#>   imputation_log.txt, uncertainty_by_taxon.pdf
 ```
-
-Set `abundance_type = "raw"` for counts or relative abundances. The package replaces zeros and applies the centred log-ratio (CLR) transformation. Use `"clr"` for values that are already transformed.
-
-`C` controls how subjects are combined before an imputed value is computed. `C = 1` pools all subjects, runs fastest, and is the usual starting point. `C = NULL` creates clusters of similar trajectories for each taxon and selects the number of clusters by silhouette width. This can help when subjects have distinct response patterns, but takes considerably longer.
-
-**[FF: Is it reasonable for clustering to be the default option? Many groups do not believe there is a difference between their replicates. 
-What if the user wants to define arbitrary clusters?]**
-
-Outlier screening is enabled by default with `use_outliers = TRUE`. It uses functional depth to flag trajectories that sit far from the rest and leaves them out of the fit.
-
-**[FF: Isn't it odd that use_outliers means remove them?]**
-
-Drawing can be turned off with `plots = FALSE`. Setting `plot_format = "png"` or `plot_format = "both"` also writes one image per page at `dpi`, which defaults to 300. The PDF uses vector graphics, so `dpi` does not affect it.
-
-**[FF: Change: The graphical output can be set using the 'plot_format', which generates one image per page with a determined 'dpi'. The default value for PNG files is 300...]**
-
-Time may be numeric or a label such as `"Baseline"`, `"Week1"`, or `"Week4"`. Factor values follow the factor levels. Other values follow metadata row order, and the package reports the order for checking.
-
-The model uses the order of the time points, not their numeric values. Days 0, 7, and 14 are fitted exactly as 0, 1, and 2. Unequal spacing is not represented in the fitted trajectory. The original values remain in reports, on uncertainty plot axes, and in names for created sample columns.
-
-**[FF: Isn't that a problem? If we know that T1 occurs one day before T2 and T3 occurs one month after T2, should the information about T1 and T3 be propagated to T2 in the same way?]**
 
 ## What you get back
 
-`run$completed` contains CLR values and keeps the caller's sample names. Samples are ordered by subject and then by time. Observed values are unchanged. A new column is created only when a subject has no sample at a time point, and `run$metadata` marks that column as imputed.
+The completed table is on the CLR scale. It keeps the caller's sample names and preserves the measured values on that scale. A column is created only when a subject has no sample at a time point. In this example, the new column belongs to SUB03 at time point 14. The returned metadata marks that sample as imputed and gives its subject and time point. Inspect SUB03's two measured samples and its new sample, which the metadata row marks as imputed:
 
 ```r
-run$completed[, 1:5]
-#>              taxon       S001       S002       S003       S004
-#> 1      Bacteroides  1.1300418  1.1158016  1.2583320  1.1553941
-#> 2 Faecalibacterium  0.5057236  0.4826724  0.4713264  0.4301057
-#> 3  Bifidobacterium -0.3679119 -0.3908564 -0.4610505 -0.3858623
-#> 4      Akkermansia -1.2678535 -1.2076176 -1.2686080 -1.1996375
+run$completed[, c("taxon", "S007", "S008", "SUB03_14")]
+#>              taxon       S007       S008   SUB03_14
+#> 1      Bacteroides  1.1974978  1.2426037  1.1927829
+#> 2 Faecalibacterium  0.4594553  0.4000791  0.4506977
+#> 3  Bifidobacterium -0.4492115 -0.3155409 -0.3439343
+#> 4      Akkermansia -1.2077415 -1.3271418 -1.2338819
 
 run$metadata[run$metadata$imputed, ]
-#>      sample subject time time_label imputed
-#> 18 SUB03_14   SUB03   14         14    TRUE
+#>      sample subject time time_label imputed SampleID SubjectID Day
+#> 18 SUB03_14   SUB03   14         14    TRUE SUB03_14     SUB03  14
 ```
 
-The `results` directory contains three abundance tables:
-
-- `imputed_clr.tsv` contains the completed table on the CLR scale produced by the model.
-
-- `imputed_relative_abundance.tsv` contains proportions that sum to one within each sample.
-
-- `imputed_counts.tsv` contains the completed table on the count scale.
-
-  **[FF: Is it necessary to write outputs in a file? A user can do this if they want. I personally do not like packages that generate unnecessary output files on my system.]**
-
-For raw input, collected samples remain unchanged in both the relative-abundance and count output tables, including zeros. Only created samples are reconstructed. Each created sample receives the median library size of the study. A taxon below the value used to replace zero during the CLR step is written as zero.
-
-**[FF: This is too confusing. Please use the names that you use above. For example, by "count output tables" do you mean imputed_counts.csv? What a created sample mean? Imputed?]**
+Use `mc_uncertainty()` to retrieve the imputed value and the lower and upper limits of its 95 per cent prediction interval for Bacteroides:
 
 ```r
-read.delim("results/imputed_relative_abundance.tsv")[, 1:5]
-#>              taxon       S001       S002       S003       S004
-#> 1      Bacteroides 0.54050465 0.54038997 0.58333333 0.55766621
-#> 2 Faecalibacterium 0.28950863 0.28690808 0.26553672 0.27001357
-#> 3  Bifidobacterium 0.12084993 0.11977716 0.10451977 0.11940299
-#> 4      Akkermansia 0.04913679 0.05292479 0.04661017 0.05291723
-
-read.delim("results/imputed_counts.tsv")[, 1:5]
-#>              taxon S001 S002 S003 S004
-#> 1      Bacteroides  407  388  413  411
-#> 2 Faecalibacterium  218  206  188  199
-#> 3  Bifidobacterium   91   86   74   88
-#> 4      Akkermansia   37   38   33   39
+mc_uncertainty(run, "Bacteroides")
+#>       subject time time_label  imputed    lower    upper         se
+#> lower   SUB03   14         14 1.192783 1.052037 1.333529 0.07180932
 ```
 
-These count columns are unchanged from the input because those samples were collected.
+By default, `mc_run()` writes nothing to disk. When you name a directory in `out_dir`, it writes the result files described in the vignette to that directory.
 
-**[FF: Which count columns?]**
+## Things to know before your first run
 
-For CLR input, the package has no library sizes or structural zeros. Inverting the CLR produces strictly positive proportions, so an original zero appears as a small positive value. Counts use one library size for the whole table, inferred from the rarest taxon. They are on a plausible scale, not the original scale. The log records whether raw or CLR input was used.
+The default, `C = NULL`, lets the package choose the number of clusters for each taxon. This takes longer because the package clusters subjects for each taxon before fitting within the target subject's cluster. The example uses `C = 1`, which pools every subject for each taxon and is the fastest setting.
 
-`imputation_log.txt` records the design, the ordered time points, each missing subject and time point with its reason, the scales written, and every warning. For this example it includes:
+The model uses only the order of the time points. The time points 0, 7 and 14 in the example give the same fit as 0, 1 and 2. Unequal spacing between time points is not represented in the fitted trajectory, and the original time point values are kept for reporting.
 
-```text
-MISSING (1 of 18 subject-timepoints)
-  SUB03  at time 14  [absent_sample]  no sample was collected
-```
+## Downstream analyses
 
-The information printed to the screen is also available in `run$design` and `run$missing`.
-
-## With SummarizedExperiment
-
-`mc_run()` has methods for `SummarizedExperiment` and `TreeSummarizedExperiment`. Subject and time are read from `colData`, and the completed matrix is added as a new assay.
-
-**[FF: The context here is unclear.]**
-
-## Uncertainty
-
-`uncertainty_by_taxon.pdf` shows every subject's trajectory, the fitted trajectory, and the 95% band for the subject with the missing sample.
-
-**[FF: A user cannot understand uncertainity without a proper caption for figure 1.]**
-
-Each page covers one taxon. That taxon's imputed values appear side by side as facets. Past six imputed values they continue onto further pages, so none are dropped. Before drawing a large number of pages, the package says how many it will draw.
-
-**[FF: Correct the sentence.]**
-
-With outlier screening on, a page shows two fits: one using all subjects and one excluding the flagged trajectories. The difference between them shows what outlier screening did to the imputed value. With screening off, the page shows one fit.
-
-**[FF: did to the imputed value -> was performed before imputation]**
-
-**[FF: How should the user interpret this information? Should they decide what to accept? Should they carry out diagnostic analyses?]**
-
-The intervals are also available as a table from `mc_uncertainty(run, taxon)`.
-
-**[FF: Which intervals? Credibility?]**
+Use `mc_cluster()` to cluster subjects by their completed trajectories, for instance to find subjects with similar patterns of response to an intervention. Use `mc_trends()` to test whether a taxon changes over time. If the study includes different conditions, use `mc_compare()` to test whether that change differs between conditions. Pass `run$completed` as the abundance table and `run$metadata` as its metadata to these three functions. Set `sample_col = "sample"`, `subject_col = "subject"`, `time_col = "time"` and `taxon_col = "taxon"`, and specify the condition column with `group_col` for `mc_compare()`. The function `mc_trend_plot()` draws the fitted trend from the result of `mc_trends()` or `mc_compare()` for a visual summary of how the taxon changes over the time points.
 
 ## Documentation
 
-Read the workflow vignette for the method, output details, and uncertainty options:
+After the first run, open the workflow vignette for details on preparing inputs and what happens when you change the settings:
 
 ```r
 vignette("MicrobiomeCurves-workflow", package = "MicrobiomeCurves")
 ```
 
-`mc_demo_data()` returns the bundled example. `mc_from_metadata()` reports the study design without fitting the model.
-
 ## Citation
+
+Retrieve the package citation from R:
 
 ```r
 citation("MicrobiomeCurves")
@@ -252,6 +158,4 @@ citation("MicrobiomeCurves")
 
 ## License
 
-GPL-3.
-
-</div>
+MicrobiomeCurves is licensed under GPL-3.
