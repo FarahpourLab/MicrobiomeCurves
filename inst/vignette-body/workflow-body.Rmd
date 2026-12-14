@@ -372,43 +372,46 @@ head(ci$analytic)
 A bootstrap interval is also available via `method = "bootstrap"`, which
 refits the model `B` times and is correspondingly slower.
 
-`mc_plot()` draws the trajectory with its band, the observed points, and the
-imputed value:
+The `mc_ci()` table above gives an analytic confidence interval for the mean
+curve from the benchmarking fit. For the figure, pass the run object to
+`mc_plot()` and specify a taxon and subject. The figure shows the run's
+prediction intervals for that subject's imputed values.
 
 ```{r alt}
 alt_text <- paste(
-    "FPCA trajectory for one taxon with its analytic confidence band,",
-    "the observed points, and the imputed value marked."
+    "A single panel titled with the taxon's genus and species shows CLR",
+    "abundance, with thin grey lines for the other subjects and a thick",
+    "foreground line for the selected subject. Different point shapes",
+    "distinguish observed and imputed values, and only the imputed points",
+    "have error bars."
 )
 ```
 
 ```{r plot, fig.alt = alt_text}
-mc_plot(
-    fit = fit,
-    species_name = imputed$species[1],
-    rep_id = "B148",
-    time_id = 3,
-    ci_method = "analytic"
-)
+tx <- run$imputed$species[1]
+subj <- run$imputed$subject[1]
+
+mc_plot(run, tx, subject = subj)
 ```
 
-Two panels are returned: the fitted trajectory with its band on the left, and
-the subject's measured values on the right.
+Each error bar shows the prediction interval already reported by the run,
+using the same bounds that `mc_uncertainty()` returns. Drawing a bar at each
+imputed point keeps the interval from extending across measurements between
+imputations. The prediction intervals include residual variance, so they are
+wider than confidence intervals for the mean curve.
 
 Reading it:
 
-* The **imputed value** sits on the fitted trajectory at the marked time. It is not
-  interpolated between neighbouring points; it is where the shared
-  time-course, conditioned on this subject's own measured values, places the
-  subject.
-* The **width of the band** is the honest part. It widens where the subject
-  has few nearby measured values, so a narrow band means the estimate is well
-  determined and a wide one means it rests mostly on the population trajectory.
-  Compare it against the spread of the observed points: a band much wider than
-  that spread is a weakly informed imputation, and worth reporting as such.
-* **Measured values lying far from the trajectory** mean this subject departs from
-  the shape shared across subjects. The imputation still borrows that shape,
-  so treat such a value with more caution than the band alone suggests.
+* The **imputed value** comes from the shared time-course conditioned on this
+  subject's own measured values across time. The plot connects the points
+  after imputation, which can make the value look as though it comes from
+  interpolation between neighbouring points.
+* The **width of the interval** shows how uncertain the imputation is. A wide
+  interval suggests that the estimate relies heavily on the shared
+  time-course.
+* **Measured values lying far from the grey lines** suggest that this subject
+  departs from the shared time-course. The imputed values still borrow that
+  shape, so treat them with more caution than their intervals alone suggest.
 
 # Optional refinements
 
