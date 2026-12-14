@@ -16,11 +16,9 @@
 
 name: check-bioc
 
+## For now this runs only when started by hand (Actions tab, Run workflow).
+## quick-tests.yaml runs on every push.
 on:
-  push:
-    branches: [main, master, devel]
-  pull_request:
-    branches: [main, master, devel]
   workflow_dispatch:
 
 concurrency:
@@ -36,6 +34,7 @@ jobs:
   linux:
     name: linux / bioc-devel (container)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     container:
       image: bioconductor/bioconductor_docker:devel
 
@@ -96,6 +95,7 @@ jobs:
   other-platforms:
     name: ${{ matrix.os }} / bioc-release
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
