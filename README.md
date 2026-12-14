@@ -6,9 +6,9 @@
 
 MicrobiomeCurves is an R package that uses functional principal component analysis (FPCA) to impute missing samples in longitudinal microbiome data. A trajectory records one subject's values for one taxon over time. Each missing sample is imputed from the subject's own time points and the trajectories of other subjects.
 
-For each taxon, FPCA describes subjects' centred log-ratio (CLR) trajectories by a mean function and eigenfunctions. The mean function is the average CLR value of the taxon across subjects at each time point, and the eigenfunctions are the functions of time along which subjects' trajectories differ from it. To impute a missing value for a subject, the method uses measurements at its other time points together with the mean function and eigenfunctions estimated from the subjects in the fit, by default those with trajectories similar to the subject's. The result at each missing time point is an imputed CLR value for every taxon, each with a 95% prediction interval. The workflow vignette explains the method in detail.
+For each taxon, the package fits an FPCA model to the subjects' centred log-ratio (CLR) trajectories and gives every imputed value a 95% prediction interval. The workflow vignette explains the method in detail.
 
-The **Issue** panel marks missing samples in a grid of subjects by time points and shows a subject's actual trajectory beside the one drawn across a missing time point. The **Method** panel shows how the subject's own measured samples and the grey trajectories of other subjects give the imputed sample (yellow dot) and its 95% prediction interval (blue band). The **Output** panel shows the completed grid above the subjects clustered by the pattern of their trajectories.
+The **Issue** panel marks missing samples in a grid of subjects by time points and shows a subject's actual trajectory beside the one drawn across a missing time point. The **Method** panel shows the imputation for one subject, with the other subjects' trajectories in grey, the imputed sample as a yellow dot and its prediction interval as a blue band. The **Output** panel shows the grid with every missing sample imputed, ready for downstream analyses. The lower part shows one such analysis, with subjects clustered by their trajectory patterns.
 
 ![Missing samples, the fitted trajectory with its interval, and the completed table](man/figures/README-overview.png)
 
@@ -85,7 +85,7 @@ Six subjects at three time points would give 18 samples. There are 17 samples be
 
 - `sample_col`, `subject_col` and `time_col` name the metadata columns holding the sample names, the subjects and the time points. The model uses only the order of the time points, and 0, 7 and 14 give the same fit as 0, 1 and 2. The output keeps the time point values you gave.
 - `abundance_type` is `"clr"`, the default, when the table already holds CLR values, or `"raw"` for counts or relative abundances. Raw values are transformed to CLR after zeros are replaced, as set by `pseudocount`.
-- `C` sets the number of clusters of subjects for each taxon. The default, `C = NULL`, chooses the number for each taxon and fits the model within the cluster of the subject being imputed, which takes longer. `C = 1` pools all subjects and is the fastest setting.
+- `C` sets the number of clusters of subjects for each taxon. With the default `C = NULL`, the package takes longer because it chooses the number for each taxon and fits the model within the cluster containing the subject with the missing sample. `C = 1` puts all subjects in one cluster and is the fastest setting.
 - `group_col` names a metadata column holding conditions, such as treatment arms, and imputes each condition separately.
 - `out_dir` names a directory for the result files described in the vignette. By default, nothing is written to disk.
 - `use_outliers = TRUE` removes the trajectories that lie furthest from the others before the fit. The default is `FALSE`.
