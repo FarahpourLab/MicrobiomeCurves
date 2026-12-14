@@ -4,17 +4,17 @@
 
 # MicrobiomeCurves
 
-Microbial communities in a subject change over time, and sampling each subject repeatedly in a longitudinal study allows these changes to be followed. When a sample is missing, the subject's trajectory is incomplete for every taxon at that time point. A change at that time point, including a response to an intervention, can then be missed. MicrobiomeCurves is an R package that imputes missing samples using both the subject's own time points and the trajectories of other subjects. It returns a completed table for downstream analyses that use the trajectories.
+Microbial communities in a subject change over time, and sampling each subject repeatedly in a longitudinal study allows these changes to be followed. When a sample is missing, the subject's trajectory is incomplete for every taxon at that time point. MicrobiomeCurves is an R package that imputes missing samples using both the subject's other sampled time points and the trajectories of other subjects.
 
-The package fits each taxon separately using functional principal component analysis (FPCA) on centred log-ratio (CLR) values. FPCA uses the samples from all subjects to find a mean function, the average CLR value at each time point. It also finds eigenfunctions, which describe the ways subjects' trajectories differ from that average over time. The subject's measured values at its other time points are used with the mean function and eigenfunctions to calculate its imputed value. Every imputed value has a 95 per cent prediction interval.
+For each taxon, the package fits a functional principal component analysis (FPCA) model to centred log-ratio (CLR) trajectories, one per subject. With the default `C = NULL`, the fit uses the target subject's cluster based on these trajectories, and with `C = 1` it uses all subjects. The mean function averages that taxon's CLR values at each time point across the subjects in the fit. Eigenfunctions describe the main ways subjects' trajectories depart from the mean function over time and combine with it to give the imputed value, with weights derived from the subject's measured values at other time points. The eigenfunctions carry uncertainty in those weights to the missing time point, where it contributes to the standard error along with measurement error variance from the FPCA fit. On the CLR scale, the 95 per cent prediction interval extends 1.96 standard errors on either side of the imputed value.
 
-The figure shows missing samples, a fitted trajectory with its prediction interval and imputed value, and a completed table used to cluster subjects by trajectory shape.
+The **Issue** panel marks missing samples in the grid and contrasts an actual trajectory with the one drawn across a missing time point. The **Method** panel illustrates the fit described above alongside one subject's measured samples and grey trajectories across subjects. A yellow dot marks the imputed sample and a blue band gives its prediction interval. The **Output** panel shows the completed grid above the subjects clustered by trajectory pattern.
 
 ![Missing samples, the fitted trajectory with its interval, and the completed table](man/figures/README-overview.png)
 
 ## Installation
 
-MicrobiomeCurves is available as a pre-release on GitHub and requires R 4.5.0 or later. Its dependencies come from CRAN and Bioconductor and install automatically. R is the only system requirement. The installation command also builds the workflow vignette, which you can open from the installed package. Run these commands in R.
+MicrobiomeCurves requires R 4.5.0 or later.
 
 ```r
 if (!requireNamespace("remotes", quietly = TRUE))
