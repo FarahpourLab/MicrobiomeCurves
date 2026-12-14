@@ -4,11 +4,11 @@
 [![check-bioc](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml/badge.svg)](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml)
 <!-- badges: end -->
 
-MicrobiomeCurves is an R package that imputes missing samples in longitudinal microbiome data, where a sample is one subject at one time point. The package imputes each taxon separately using trajectories that record its values over time for each subject. Each imputed value draws on the subject's own trajectory at its sampled time points and on those of the other subjects.
+MicrobiomeCurves is an R package that uses functional principal component analysis (FPCA) to impute missing samples in longitudinal microbiome data. A trajectory records one subject's values for one taxon over time. Each missing sample is imputed from the subject's own time points and the trajectories of other subjects.
 
-For each taxon, the package fits a functional principal component analysis (FPCA) model to the subjects' centred log-ratio (CLR) trajectories and predicts each missing value with a 95 per cent prediction interval. The workflow vignette explains the method in detail.
+For each taxon, FPCA describes subjects' centred log-ratio (CLR) trajectories by a mean function and eigenfunctions. The mean function is the average CLR value of the taxon across subjects at each time point, and the eigenfunctions are the functions of time along which subjects' trajectories differ from it. To impute a missing value for a subject, the method uses measurements at its other time points together with the mean function and eigenfunctions estimated from the subjects in the fit, by default those with trajectories similar to the subject's. The result at each missing time point is an imputed CLR value for every taxon, each with a 95% prediction interval. The workflow vignette explains the method in detail.
 
-The **Issue** panel marks missing samples in the grid and contrasts an actual trajectory with the one drawn across a missing time point. The **Method** panel illustrates the fit described above alongside one subject's measured samples and grey trajectories across subjects. A yellow dot marks the imputed sample and a blue band gives its prediction interval. The **Output** panel shows the completed grid above the subjects clustered by trajectory pattern.
+The **Issue** panel marks missing samples in a grid of subjects by time points and shows a subject's actual trajectory beside the one drawn across a missing time point. The **Method** panel shows how the subject's own measured samples and the grey trajectories of other subjects give the imputed sample (yellow dot) and its 95% prediction interval (blue band). The **Output** panel shows the completed grid above the subjects clustered by the pattern of their trajectories.
 
 ![Missing samples, the fitted trajectory with its interval, and the completed table](man/figures/README-overview.png)
 
