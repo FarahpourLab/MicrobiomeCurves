@@ -35,7 +35,7 @@ The recurring patterns are called eigenfunctions. Each one describes a common wa
 
 This shared fit lets subjects borrow information from one another, which makes sparse and irregular sampling designs workable. For each imputed cell, the covariance surface is calculated from the subjects remaining after outlier screening. When clustering is used, it is calculated from the target subject's cluster. If that cluster contains only the target subject, the package instead uses every available subject. A subject with few measured samples can still receive a fitted trajectory, although that trajectory is drawn towards the mean of the subjects used for the fit.
 
-Panel d shows optional outlier screening, which is on by default and controlled by `use_outliers`. The package gives each fitted trajectory a Fraiman-Muniz depth. Depth measures how central that trajectory is relative to the other trajectories for the same taxon.
+Panel d shows optional outlier screening, which is off by default and switched on with `use_outliers = TRUE`. The package gives each fitted trajectory a Fraiman-Muniz depth. Depth measures how central that trajectory is relative to the other trajectories for the same taxon.
 
 Trajectories below the 5 percent depth quantile are flagged and removed before the model is fitted again. The subject being imputed is always kept, even if its trajectory is flagged. If screening would leave fewer than two trajectories, outlier screening is skipped for that taxon.
 
@@ -47,7 +47,7 @@ The `cluster_method` argument controls what is clustered. The default, `"fpca"`,
 
 The imputed value in panel e is the best linear unbiased prediction, or BLUP, at the missing time point. It is conditioned on the target subject's measured values and comes from the FPCA fit for that subject's cluster. The shaded band represents uncertainty around the imputed value.
 
-The standard interval is calculated analytically from the covariance of the FPCA scores and includes noise. A bootstrap interval is also available through `mc_ci`. The uncertainty pages show every subject's trajectory, the fitted trajectory, the imputed value and its 95 percent band.
+The interval is the imputed value plus and minus 1.96 standard errors, on the CLR scale. The standard error has two parts. The first is the uncertainty in the target subject's scores, which the eigenfunctions carry to the missing time point. The second is the measurement error variance that the FPCA fit estimates from the data. A bootstrap interval is also available through `mc_ci`. The uncertainty pages show every subject's trajectory, the fitted trajectory, the imputed value and its 95 percent band.
 
 In the figure, `K` is the number of FPCA components retained to explain 99 percent of the variation. The package argument `C` is the number of clusters, so the different quantities use different letters to avoid confusion.
 
