@@ -14,7 +14,7 @@ The figure shows missing samples, a fitted trajectory with its prediction interv
 
 ## Installation
 
-MicrobiomeCurves is available as a pre-release on GitHub and requires R 4.5.0 or later. Its dependencies come from CRAN and Bioconductor and install automatically. R is the only system requirement. The installation command also builds the workflow vignette, which you can open from the installed package. Run these commands in R:
+MicrobiomeCurves is available as a pre-release on GitHub and requires R 4.5.0 or later. Its dependencies come from CRAN and Bioconductor and install automatically. R is the only system requirement. The installation command also builds the workflow vignette, which you can open from the installed package. Run these commands in R.
 
 ```r
 if (!requireNamespace("remotes", quietly = TRUE))
@@ -26,7 +26,7 @@ remotes::install_github("FarahpourLab/MicrobiomeCurves",
 
 ## Quick start
 
-The example uses counts for four taxa and follows six subjects at time points 0, 7 and 14. The sample for SUB03 at time point 14 is removed on purpose to leave a gap for the package to fill. The other subjects have samples at all three time points. Create the inputs in R:
+The data contain counts for four taxa across six subjects at time points 0, 7 and 14. The code removes the row for SUB03 at time point 14 to leave a missing sample for the package to impute. The other subjects have samples at all three time points. Create the inputs in R.
 
 ```r
 library(MicrobiomeCurves)
@@ -61,7 +61,7 @@ counts <- matrix(
 )
 ```
 
-Inspect the abundance table and metadata:
+Inspect the abundance table and metadata.
 
 ```r
 counts[, 1:5]
@@ -81,7 +81,7 @@ head(meta)
 #> 6     S006     SUB02  14
 ```
 
-Six subjects at three time points would give 18 samples. There are 17 samples because SUB03 has no sample at time point 14. The missing sample accounts for one value per taxon, or four imputed values in the completed table. Pass both tables to `mc_run()` and specify the sample, subject and time point columns:
+Six subjects at three time points would give 18 samples. There are 17 samples because SUB03 has no sample at time point 14. The missing sample accounts for one value per taxon, or four imputed values in the completed table. Pass both tables to `mc_run()` and specify the sample, subject and time point columns.
 
 ```r
 run <- mc_run(
@@ -105,7 +105,7 @@ run <- mc_run(
 
 ## What you get back
 
-The completed table is on the CLR scale. It keeps the caller's sample names and preserves the measured values on that scale. A column is created only when a subject has no sample at a time point. In this example, the new column belongs to SUB03 at time point 14. The returned metadata marks that sample as imputed and gives its subject and time point. Inspect SUB03's two measured samples and its new sample, which the metadata row marks as imputed:
+The completed table is on the CLR scale. It keeps the caller's sample names and preserves the measured values on that scale. A column is created only when a subject has no sample at a time point. Inspect SUB03's two measured samples alongside the column created for time point 14. The metadata row gives the subject and time point of the new sample and marks it as imputed.
 
 ```r
 run$completed[, c("taxon", "S007", "S008", "SUB03_14")]
@@ -120,7 +120,7 @@ run$metadata[run$metadata$imputed, ]
 #> 18 SUB03_14   SUB03   14         14    TRUE SUB03_14     SUB03  14
 ```
 
-Use `mc_uncertainty()` to retrieve the imputed value and the lower and upper limits of its 95 per cent prediction interval for Bacteroides:
+Use `mc_uncertainty()` to retrieve the imputed value and the lower and upper limits of its 95 per cent prediction interval for Bacteroides.
 
 ```r
 mc_uncertainty(run, "Bacteroides")
@@ -132,17 +132,17 @@ By default, `mc_run()` writes nothing to disk. When you name a directory in `out
 
 ## Things to know before your first run
 
-The default, `C = NULL`, lets the package choose the number of clusters for each taxon. This takes longer because the package clusters subjects for each taxon before fitting within the target subject's cluster. The example uses `C = 1`, which pools every subject for each taxon and is the fastest setting.
+The default, `C = NULL`, lets the package choose the number of clusters for each taxon. This takes longer because the package clusters subjects for each taxon before fitting within the target subject's cluster. The quick start run uses `C = 1`, which pools every subject for each taxon and is the fastest setting.
 
-The model uses only the order of the time points. The time points 0, 7 and 14 in the example give the same fit as 0, 1 and 2. Unequal spacing between time points is not represented in the fitted trajectory, and the original time point values are kept for reporting.
+The model uses only the order of the time points. For the quick start data, 0, 7 and 14 give the same fit as 0, 1 and 2. `run$completed` uses the time point values you gave to name created samples, and `run$metadata` reports those values.
 
 ## Downstream analyses
 
-Use `mc_cluster()` to cluster subjects by their completed trajectories, for instance to find subjects with similar patterns of response to an intervention. Use `mc_trends()` to test whether a taxon changes over time. If the study includes different conditions, use `mc_compare()` to test whether that change differs between conditions. Pass `run$completed` as the abundance table and `run$metadata` as its metadata to these three functions. Set `sample_col = "sample"`, `subject_col = "subject"`, `time_col = "time"` and `taxon_col = "taxon"`, and specify the condition column with `group_col` for `mc_compare()`. The function `mc_trend_plot()` draws the fitted trend from the result of `mc_trends()` or `mc_compare()` for a visual summary of how the taxon changes over the time points.
+To look for similar patterns of response to an intervention, use `mc_cluster()` to cluster subjects by their completed trajectories. Use `mc_trends()` to test whether a taxon changes over time. For studies with multiple conditions, use `mc_compare()` to test whether the change differs between them. Pass `run$completed` and `run$metadata` as the abundance table and sample metadata for these three functions. Set `sample_col = "sample"`, `subject_col = "subject"`, `time_col = "time"` and `taxon_col = "taxon"`, and specify the condition column with `group_col` for `mc_compare()`. The function `mc_trend_plot()` draws the fitted trend from the result of `mc_trends()` or `mc_compare()` for a visual summary of how the taxon changes over the time points.
 
 ## Documentation
 
-After the first run, open the workflow vignette for details on preparing inputs and what happens when you change the settings:
+After the first run, open the workflow vignette for details on preparing inputs and what happens when you change the settings.
 
 ```r
 vignette("MicrobiomeCurves-workflow", package = "MicrobiomeCurves")
@@ -150,7 +150,7 @@ vignette("MicrobiomeCurves-workflow", package = "MicrobiomeCurves")
 
 ## Citation
 
-Retrieve the package citation from R:
+Retrieve the package citation from R.
 
 ```r
 citation("MicrobiomeCurves")
