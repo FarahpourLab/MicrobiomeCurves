@@ -1,12 +1,12 @@
+# MicrobiomeCurves
+
 <!-- badges: start -->
 [![check-bioc](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml/badge.svg)](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml)
 <!-- badges: end -->
 
-# MicrobiomeCurves
-
 Microbial communities in a subject change over time, and sampling each subject repeatedly in a longitudinal study allows these changes to be followed. When a sample is missing, the subject's trajectory is incomplete for every taxon at that time point. MicrobiomeCurves is an R package that imputes missing samples using both the subject's other sampled time points and the trajectories of other subjects.
 
-For each taxon, the package fits a functional principal component analysis (FPCA) model to centred log-ratio (CLR) trajectories, one per subject. With the default `C = NULL`, the fit uses the target subject's cluster based on these trajectories, and with `C = 1` it uses all subjects. The mean function averages that taxon's CLR values at each time point across the subjects in the fit. Eigenfunctions describe the main ways subjects' trajectories depart from the mean function over time and combine with it to give the imputed value, with weights derived from the subject's measured values at other time points. The eigenfunctions carry uncertainty in those weights to the missing time point, where it contributes to the standard error along with measurement error variance from the FPCA fit. On the CLR scale, the 95 per cent prediction interval extends 1.96 standard errors on either side of the imputed value.
+For each taxon, the package fits a functional principal component analysis (FPCA) model to the subjects' centred log-ratio (CLR) trajectories and predicts each missing value with a 95 per cent prediction interval. The workflow vignette explains the method in detail.
 
 The **Issue** panel marks missing samples in the grid and contrasts an actual trajectory with the one drawn across a missing time point. The **Method** panel illustrates the fit described above alongside one subject's measured samples and grey trajectories across subjects. A yellow dot marks the imputed sample and a blue band gives its prediction interval. The **Output** panel shows the completed grid above the subjects clustered by trajectory pattern.
 
@@ -24,7 +24,7 @@ remotes::install_github("FarahpourLab/MicrobiomeCurves",
                         build_vignettes = TRUE)
 ```
 
-## Quick start
+## Usage
 
 The data contain counts for four taxa across six subjects at time points 0, 7 and 14. The code removes the row for SUB03 at time point 14 to leave a missing sample for the package to impute. The other subjects have samples at all three time points. Create the inputs in R.
 
@@ -81,7 +81,17 @@ head(meta)
 #> 6     S006     SUB02  14
 ```
 
-Six subjects at three time points would give 18 samples. There are 17 samples because SUB03 has no sample at time point 14. The missing sample accounts for one value per taxon, or four imputed values in the completed table. Pass both tables to `mc_run()` and specify the sample, subject and time point columns.
+Six subjects at three time points would give 18 samples. There are 17 samples because SUB03 has no sample at time point 14. The missing sample accounts for one value per taxon, or four imputed values. Pass both tables to `mc_run()`. Its main arguments are these.
+
+- `sample_col`, `subject_col` and `time_col` name the metadata columns holding the sample names, the subjects and the time points. The model uses only the order of the time points, and 0, 7 and 14 give the same fit as 0, 1 and 2. The output keeps the time point values you gave.
+- `abundance_type` is `"clr"`, the default, when the table already holds CLR values, or `"raw"` for counts or relative abundances. Raw values are transformed to CLR after zeros are replaced, as set by `pseudocount`.
+- `C` sets the number of clusters of subjects for each taxon. The default, `C = NULL`, chooses the number for each taxon and fits the model within the cluster of the subject being imputed, which takes longer. `C = 1` pools all subjects and is the fastest setting.
+- `group_col` names a metadata column holding conditions, such as treatment arms, and imputes each condition separately.
+- `out_dir` names a directory for the result files described in the vignette. By default, nothing is written to disk.
+- `use_outliers = TRUE` removes the trajectories that lie furthest from the others before the fit. The default is `FALSE`.
+- `min_observed` is the smallest number of measured time points a subject needs, 2 by default. A subject with fewer stops the run with an error that names it.
+
+The run below uses raw counts and `C = 1`.
 
 ```r
 run <- mc_run(
@@ -103,9 +113,9 @@ run <- mc_run(
 #> Done: 4 of 4 cell(s) imputed.
 ```
 
-## What you get back
+## Output
 
-The completed table is on the CLR scale. It keeps the caller's sample names and preserves the measured values on that scale. A column is created only when a subject has no sample at a time point. Inspect SUB03's two measured samples alongside the column created for time point 14. The metadata row gives the subject and time point of the new sample and marks it as imputed.
+The completed table, `run$completed`, is on the CLR scale. It keeps the caller's sample names and preserves the measured values on that scale. A column is created only when a subject has no sample at a time point. Inspect SUB03's two measured samples alongside the column created for time point 14. In `run$metadata`, the row of the new sample gives its subject and time point and marks it as imputed.
 
 ```r
 run$completed[, c("taxon", "S007", "S008", "SUB03_14")]
@@ -128,17 +138,14 @@ mc_uncertainty(run, "Bacteroides")
 #> lower   SUB03   14         14 1.192783 1.052037 1.333529 0.07180932
 ```
 
-By default, `mc_run()` writes nothing to disk. When you name a directory in `out_dir`, it writes the result files described in the vignette to that directory.
+## Downstream analysis
 
-## Things to know before your first run
+Pass `run$completed` as the abundance table and `run$metadata` as its sample metadata to these functions, with `sample_col = "sample"`, `subject_col = "subject"`, `time_col = "time"` and `taxon_col = "taxon"`.
 
-The default, `C = NULL`, lets the package choose the number of clusters for each taxon. This takes longer because the package clusters subjects for each taxon before fitting within the target subject's cluster. The quick start run uses `C = 1`, which pools every subject for each taxon and is the fastest setting.
-
-The model uses only the order of the time points. For the quick start data, 0, 7 and 14 give the same fit as 0, 1 and 2. `run$completed` uses the time point values you gave to name created samples, and `run$metadata` reports those values.
-
-## Downstream analyses
-
-To look for similar patterns of response to an intervention, use `mc_cluster()` to cluster subjects by their completed trajectories. Use `mc_trends()` to test whether a taxon changes over time. For studies with multiple conditions, use `mc_compare()` to test whether the change differs between them. Pass `run$completed` and `run$metadata` as the abundance table and sample metadata for these three functions. Set `sample_col = "sample"`, `subject_col = "subject"`, `time_col = "time"` and `taxon_col = "taxon"`, and specify the condition column with `group_col` for `mc_compare()`. The function `mc_trend_plot()` draws the fitted trend from the result of `mc_trends()` or `mc_compare()` for a visual summary of how the taxon changes over the time points.
+- `mc_cluster()` clusters subjects by their completed trajectories, to look for similar patterns of response to an intervention.
+- `mc_trends()` tests whether a taxon changes over time.
+- `mc_compare()` tests whether that change differs between conditions, named by the column given in `group_col`.
+- `mc_trend_plot()` draws the fitted trend from the result of `mc_trends()` or `mc_compare()`.
 
 ## Documentation
 
@@ -147,6 +154,10 @@ After the first run, open the workflow vignette for details on preparing inputs 
 ```r
 vignette("MicrobiomeCurves-workflow", package = "MicrobiomeCurves")
 ```
+
+## Getting help
+
+Report bugs and ask questions on the [GitHub issue tracker](https://github.com/FarahpourLab/MicrobiomeCurves/issues).
 
 ## Citation
 
