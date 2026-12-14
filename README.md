@@ -4,13 +4,19 @@
 [![check-bioc](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml/badge.svg)](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml)
 <!-- badges: end -->
 
+<p align="justify">
 MicrobiomeCurves is an R package that uses functional principal component analysis (FPCA) to impute missing samples in longitudinal microbiome data. A trajectory records one subject's values for one taxon over time. Each missing sample is imputed from the subject's own time points and the trajectories of other subjects.
+</p>
 
+<p align="justify">
 For each taxon, the package fits an FPCA model to the subjects' centred log-ratio (CLR) trajectories and gives every imputed value a 95% prediction interval. The workflow vignette explains the method in detail.
-
-The **Issue** panel marks missing samples in a grid of subjects by time points and shows a subject's actual trajectory beside the one drawn across a missing time point. The **Method** panel shows the imputation for one subject, with the other subjects' trajectories in grey, the imputed sample as a yellow dot and its prediction interval as a blue band. The **Output** panel shows the grid with every missing sample imputed, ready for downstream analyses. The lower part shows one such analysis, with subjects clustered by their trajectory patterns.
+</p>
 
 ![Missing samples, the fitted trajectory with its interval, and the completed table](man/figures/README-overview.png)
+
+<p align="justify">
+The figure traces three steps from missing samples to a completed table through the Issue, Method and Output panels. <b>Issue</b> marks missing samples in a grid of subjects by time points and pairs a subject's actual trajectory with the one drawn across a missing time point. <b>Method</b> shows one subject's result alongside the other subjects' trajectories in grey, with a yellow dot for the imputed sample and a blue band for its prediction interval. <b>Output</b> places the grid with every missing sample imputed above a downstream analysis of the completed data that clusters subjects by trajectory pattern.
+</p>
 
 ## Installation
 
@@ -26,7 +32,9 @@ remotes::install_github("FarahpourLab/MicrobiomeCurves",
 
 ## Usage
 
+<p align="justify">
 The data contain counts for four taxa across six subjects at time points 0, 7 and 14. The code removes the row for SUB03 at time point 14 to leave a missing sample for the package to impute. The other subjects have samples at all three time points. Create the inputs in R.
+</p>
 
 ```r
 library(MicrobiomeCurves)
@@ -81,7 +89,9 @@ head(meta)
 #> 6     S006     SUB02  14
 ```
 
-Six subjects at three time points would give 18 samples. There are 17 samples because SUB03 has no sample at time point 14. The missing sample accounts for one value per taxon, or four imputed values. Pass both tables to `mc_run()`. Its main arguments are these.
+<p align="justify">
+Six subjects at three time points would give 18 samples. There are 17 samples because SUB03 has no sample at time point 14. The missing sample accounts for one value per taxon, or four imputed values. Pass both tables to <code>mc_run()</code>. Its main arguments are these.
+</p>
 
 - `sample_col`, `subject_col` and `time_col` name the metadata columns holding the sample names, the subjects and the time points. The model uses only the order of the time points, and 0, 7 and 14 give the same fit as 0, 1 and 2. The output keeps the time point values you gave.
 - `abundance_type` is `"clr"`, the default, when the table already holds CLR values, or `"raw"` for counts or relative abundances. Raw values are transformed to CLR after zeros are replaced, as set by `pseudocount`.
@@ -115,7 +125,9 @@ run <- mc_run(
 
 ## Output
 
-The completed table, `run$completed`, is on the CLR scale. It keeps the caller's sample names and preserves the measured values on that scale. A column is created only when a subject has no sample at a time point. Inspect SUB03's two measured samples alongside the column created for time point 14. In `run$metadata`, the row of the new sample gives its subject and time point and marks it as imputed.
+<p align="justify">
+The completed table, <code>run$completed</code>, is on the CLR scale. It keeps the caller's sample names and preserves the measured values on that scale. A column is created only when a subject has no sample at a time point. Inspect SUB03's two measured samples alongside the column created for time point 14. In <code>run$metadata</code>, the row of the new sample gives its subject and time point and marks it as imputed.
+</p>
 
 ```r
 run$completed[, c("taxon", "S007", "S008", "SUB03_14")]
@@ -130,7 +142,9 @@ run$metadata[run$metadata$imputed, ]
 #> 18 SUB03_14   SUB03   14         14    TRUE SUB03_14     SUB03  14
 ```
 
-Use `mc_uncertainty()` to retrieve the imputed value and the lower and upper limits of its 95 per cent prediction interval for Bacteroides.
+<p align="justify">
+Use <code>mc_uncertainty()</code> to retrieve the imputed value and the lower and upper limits of its 95% prediction interval for Bacteroides.
+</p>
 
 ```r
 mc_uncertainty(run, "Bacteroides")
@@ -140,7 +154,9 @@ mc_uncertainty(run, "Bacteroides")
 
 ## Downstream analysis
 
-Pass `run$completed` as the abundance table and `run$metadata` as its sample metadata to these functions, with `sample_col = "sample"`, `subject_col = "subject"`, `time_col = "time"` and `taxon_col = "taxon"`.
+<p align="justify">
+Pass <code>run$completed</code> as the abundance table and <code>run$metadata</code> as its sample metadata to these functions, with <code>sample_col = "sample"</code>, <code>subject_col = "subject"</code>, <code>time_col = "time"</code> and <code>taxon_col = "taxon"</code>.
+</p>
 
 - `mc_cluster()` clusters subjects by their completed trajectories, to look for similar patterns of response to an intervention.
 - `mc_trends()` tests whether a taxon changes over time.
@@ -149,7 +165,9 @@ Pass `run$completed` as the abundance table and `run$metadata` as its sample met
 
 ## Documentation
 
+<p align="justify">
 After the first run, open the workflow vignette for details on preparing inputs and what happens when you change the settings.
+</p>
 
 ```r
 vignette("MicrobiomeCurves-workflow", package = "MicrobiomeCurves")
