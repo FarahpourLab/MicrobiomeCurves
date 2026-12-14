@@ -140,8 +140,8 @@ time point.
 Each other column takes the subject's sole non-missing value across
 measured samples, or \code{NA} if there is none or more than one.
 The run warns and omits columns whose names clash with its own, except
-when the caller's sample, subject or time column already uses the
-corresponding name added by the run.
+when the caller names the sample, subject or time column \code{sample},
+\code{subject} or \code{time}, respectively.
 \item \code{design}: the \code{mc_design} the run was built from.
 \item \code{imputed}: long table of every imputed cell.
 \item \code{missing}: what was missing, and why.
