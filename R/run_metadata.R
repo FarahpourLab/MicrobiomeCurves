@@ -72,7 +72,10 @@ mc_run_from_metadata <- function(dat, metadata, sample_col, subject_col,
                 }
             )
 
-            mc_restore_names(fitted, design)
+            mc_carry_metadata(
+                mc_restore_names(fitted, design),
+                metadata, sample_col, subject_col, time_col
+            )
         },
         warning = function(w) {
             seen$warned <- c(seen$warned, conditionMessage(w))
