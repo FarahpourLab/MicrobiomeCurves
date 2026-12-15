@@ -29,7 +29,7 @@ remotes::install_github("FarahpourLab/MicrobiomeCurves",
 ## Usage
 
 <p align="justify">
-The code below loads MicrobiomeCurves and retrieves its bundled data with <code>mc_demo_data()</code>. The data contain species-level CLR abundances from infants with cystic fibrosis in the BONUS cohort (<a href="https://doi.org/10.1038/s41591-019-0714-x">Hayden et al. 2020, <i>Nature Medicine</i> 26, 215-221</a>), with a random subset of samples removed to leave values to impute. The function returns an abundance table with taxa in rows and samples in columns, plus metadata with one row per sample naming its subject and time point. To keep the run to a few seconds, select the first 10 infants with <code>n_subjects = 10</code> and the three taxa that vary most across their samples with <code>n_taxa = 3</code>.
+The code below loads MicrobiomeCurves and retrieves its bundled data with <code>mc_demo_data()</code>. The data contain species-level CLR abundances from infants with cystic fibrosis in the BONUS cohort (<a href="https://doi.org/10.1038/s41591-019-0714-x">Hayden et al. 2020, <i>Nature Medicine</i> 26, 215-221</a>), with a random subset of samples removed to leave values to impute. The function returns an abundance table with taxa in rows and samples in columns, plus metadata with one row per sample naming its subject and time point.
 </p>
 
 ```r
@@ -44,7 +44,7 @@ head(demo$metadata[, c("sample", "subject", "time")], 3)
 #> 3 LIB_003    B005    2
 ```
 
-Pass the abundance table and sample metadata to `mc_run()`. Its main arguments are listed below.
+`mc_run()` takes the abundance table and the sample metadata. Its main arguments are listed below.
 
 - `sample_col`, `subject_col` and `time_col` name the metadata columns holding the sample names, the subjects and the time points. Only the order of the time points enters the model. The output keeps the time point values you gave.
 - `abundance_type` defaults to `"clr"`, which matches the CLR values in the bundled data. Use `"raw"` for counts or relative abundances. Raw values are transformed to CLR after zeros are replaced, as set by `pseudocount`.
