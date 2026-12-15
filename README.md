@@ -29,11 +29,7 @@ remotes::install_github("FarahpourLab/MicrobiomeCurves",
 ## Usage
 
 <p align="justify">
-The bundled shotgun metagenomic data give CLR abundances at species level for 64 infants with cystic fibrosis from the BONUS cohort (<a href="https://doi.org/10.1038/s41591-019-0714-x">Hayden et al. 2020, <i>Nature Medicine</i> 26, 215-221</a>). The seven time points at ages 3, 4, 5, 6, 8, 10 and 12 months are numbered 0 to 6. A missing-at-random mask removed 30% of the samples before bundling, leaving time points with missing values to impute.
-</p>
-
-<p align="justify">
-<code>mc_demo_data()</code> returns an abundance table with taxa in rows and samples in columns, plus sample metadata with one row per sample naming its subject and time point. The arguments <code>n_subjects</code> and <code>n_taxa</code> set how many subjects and taxa to return. The call below takes the first 10 infants and the three taxa that vary most among their samples, <i>Bifidobacterium breve</i>, <i>Bifidobacterium longum</i> and <i>Veillonella atypica</i>. This keeps the run to a few seconds. Load the data and inspect the first three metadata rows.
+The code below loads MicrobiomeCurves and retrieves its bundled data with <code>mc_demo_data()</code>. The data contain species-level CLR abundances from infants with cystic fibrosis in the BONUS cohort (<a href="https://doi.org/10.1038/s41591-019-0714-x">Hayden et al. 2020, <i>Nature Medicine</i> 26, 215-221</a>), with a random subset of samples removed to leave values to impute. The function returns an abundance table with taxa in rows and samples in columns, plus metadata with one row per sample naming its subject and time point. To keep the run to a few seconds, select the first 10 infants with <code>n_subjects = 10</code> and the three taxa that vary most across their samples with <code>n_taxa = 3</code>.
 </p>
 
 ```r
