@@ -1,8 +1,8 @@
 ## Fast check on every push: the testthat suite on Linux only.
 ##
-## Runs in the Bioconductor release image, where BiocManager installs
-## prebuilt binaries for Bioconductor and CRAN packages. Building them from
-## source on a plain runner broke when BH changed under BiocParallel. The
+## Runs in the Bioconductor devel image, the one check-bioc.yaml passes in.
+## BiocParallel fails to compile against the current BH on a plain runner
+## and in the release image; the devel image installs it. The
 ## library is cached between runs, and the test files run in parallel on the
 ## runner's cores. The full R CMD check and BiocCheck on three platforms are
 ## in check-bioc.yaml, which runs only when started by hand.
@@ -22,11 +22,11 @@ concurrency:
 
 jobs:
   tests:
-    name: linux / tests (bioc release container)
+    name: linux / tests (bioc devel container)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
-      image: bioconductor/bioconductor_docker:latest
+      image: bioconductor/bioconductor_docker:devel
 
     env:
       TESTTHAT_PARALLEL: "true"
@@ -38,8 +38,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /usr/local/lib/R/site-library
-          key: ${{ runner.os }}-bioc-release-tests-${{ hashFiles('DESCRIPTION') }}
-          restore-keys: ${{ runner.os }}-bioc-release-tests-
+          key: ${{ runner.os }}-bioc-devel-tests-${{ hashFiles('DESCRIPTION') }}
+          restore-keys: ${{ runner.os }}-bioc-devel-tests-
 
       - name: Install dependencies
         run: |
