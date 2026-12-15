@@ -1,9 +1,11 @@
 ## Fast check on every push: the testthat suite on Linux only.
 ##
-## Packages come as prebuilt binaries from Posit Package Manager and are
-## cached between runs, and the test files run in parallel on the runner's
-## cores. The full R CMD check and BiocCheck on three platforms are in
-## check-bioc.yaml, which runs only when started by hand.
+## Runs in the Bioconductor release image, where BiocManager installs
+## prebuilt binaries for Bioconductor and CRAN packages. Building them from
+## source on a plain runner broke when BH changed under BiocParallel. The
+## library is cached between runs, and the test files run in parallel on the
+## runner's cores. The full R CMD check and BiocCheck on three platforms are
+## in check-bioc.yaml, which runs only when started by hand.
 
 name: quick-tests
 
@@ -20,9 +22,11 @@ concurrency:
 
 jobs:
   tests:
-    name: linux / tests
+    name: linux / tests (bioc release container)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    container:
+      image: bioconductor/bioconductor_docker:latest
 
     env:
       TESTTHAT_PARALLEL: "true"
@@ -30,17 +34,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: r-lib/actions/setup-r@v2
+      - name: Cache R packages
+        uses: actions/cache@v4
         with:
-          r-version: release
-          use-public-rspm: true
+          path: /usr/local/lib/R/site-library
+          key: ${{ runner.os }}-bioc-release-tests-${{ hashFiles('DESCRIPTION') }}
+          restore-keys: ${{ runner.os }}-bioc-release-tests-
 
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          dependencies: '"hard"'
-          extra-packages: |
-            any::testthat
-            any::pkgload
+      - name: Install dependencies
+        run: |
+          d <- read.dcf("DESCRIPTION", fields = c("Depends", "Imports"))
+          pkgs <- trimws(sub("\\(.*", "",
+                             unlist(strsplit(paste(na.omit(d), collapse = ","),
+                                             ","))))
+          base <- rownames(installed.packages(priority = "base"))
+          pkgs <- setdiff(pkgs[nzchar(pkgs)], c("R", base))
+          pkgs <- c(pkgs, "testthat", "pkgload")
+          BiocManager::install(pkgs, ask = FALSE, update = FALSE)
+          missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1),
+                                  quietly = TRUE)]
+          if (length(missing)) {
+              stop("Not installed: ", paste(missing, collapse = ", "))
+          }
+        shell: Rscript {0}
 
       - name: Run tests
         run: |
