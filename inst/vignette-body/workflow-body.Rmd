@@ -64,7 +64,8 @@ encoded in a column name.
 The bundled example is available in exactly that form:
 
 ```{r own-tables}
-demo <- mc_demo_data()
+# Three taxa and eight subjects keep the example fast. Run your own data in full.
+demo <- mc_demo_data(n_taxa = 3, n_subjects = 8)
 
 demo$abundance[1:3, 1:4]
 head(demo$metadata, 4)
@@ -172,7 +173,7 @@ out <- file.path(tempdir(), "mc_example")
 run <- suppressWarnings(mc_run(
     demo$abundance, demo$metadata,
     sample_col = "sample", subject_col = "subject", time_col = "time",
-    out_dir = out, C = 1, verbose = FALSE
+    out_dir = out, verbose = FALSE
 ))
 
 basename(run$files)
@@ -285,7 +286,10 @@ reading subject and time from `colData`:
 ```{r se, message = FALSE}
 library(SummarizedExperiment)
 
+# Three taxa and eight subjects keep the example fast.
 se <- mc_as_demo_se()
+eight <- se$subject %in% unique(se$subject)[seq_len(8)]
+se <- se[seq_len(3), eight]
 se
 ```
 
@@ -294,7 +298,6 @@ out <- mc_run(
     se,
     subject_col = "subject",
     time_col = "timepoint",
-    C = 1,
     verbose = FALSE
 )
 
@@ -330,12 +333,12 @@ have and score the imputed values. That is a different entry point:
 
 ```{r bench}
 prep <- mc_prepare(
-    dat = taxa_demo,
+    dat = taxa_demo[seq_len(3), ],  # three taxa keep the example fast
     taxon_col = "OTU_ID",
     mask_list = data.frame(rep = "B148", time = 3)
 )
 
-fit <- mc_fit(prep, C = 1)
+fit <- mc_fit(prep)
 imputed <- mc_impute(fit)
 
 head(imputed[, c("species", "true_value", "imputed_value")])
