@@ -46,22 +46,29 @@ head(demo$metadata[, c("sample", "subject", "time")], 3)
 
 `mc_run()` takes the abundance table and the sample metadata. Its main arguments are listed below.
 
-- `sample_col`, `subject_col` and `time_col` name the metadata columns holding the sample names, the subjects and the time points. Only the order of the time points enters the model. The output keeps the time point values you gave.
+- `sample_col`, `subject_col` and `time_col` name the metadata columns holding the sample names, the subjects and the time points. Only the order of the time points enters the model.
 - `abundance_type` defaults to `"clr"`, which matches the CLR values in the bundled data. Use `"raw"` for counts or relative abundances. Raw values are transformed to CLR after zeros are replaced, as set by `pseudocount`.
-- `C` sets the number of clusters of subjects for each taxon. The default, `C = 1`, puts all subjects in one cluster and is the fastest setting. With `C = NULL`, the package takes longer because it chooses the number for each taxon and fits the model within the cluster containing the subject with the missing sample.
+- `C` determines which subjects inform the FPCA model used to impute a missing value. The default and fastest setting, `C = 1`, uses a single model fitted to all subjects' trajectories to impute every missing value for a taxon. With a whole number above 1, the package forms that many clusters of subjects with similar trajectories for the taxon and fits the model within the cluster of the subject with the missing value. If that cluster contains a single subject, the fit uses all available trajectories. The slowest setting, `C = NULL`, takes the same approach after comparing cluster counts from 2 to 8 for each taxon and choosing the one that best separates the clusters.
 - `group_col` names a metadata column holding conditions, such as treatment arms, and imputes each condition separately.
 - `out_dir` names a directory for the result files described in the vignette. By default, nothing is written to disk.
 - `use_outliers = TRUE` removes the trajectories that lie furthest from the others before the fit. The default is `FALSE`.
 - `min_observed` is the smallest number of measured time points a subject needs, 2 by default. A subject with fewer stops the run with an error that names it.
 
-The run below uses the default settings and names the three metadata columns.
+To impute the missing samples, call `mc_run()` with these arguments.
 
 ```r
 run <- mc_run(
     demo$abundance, demo$metadata,
-    sample_col  = "sample",
-    subject_col = "subject",
-    time_col    = "time"
+    sample_col     = "sample",
+    subject_col    = "subject",
+    time_col       = "time",
+    abundance_type = "clr",
+    pseudocount    = "auto",
+    C              = 1,
+    group_col      = NULL,
+    out_dir        = NULL,
+    use_outliers   = FALSE,
+    min_observed   = 2
 )
 #> Design: 3 taxa, 50 samples, 10 subjects, 7 time points.
 #>   time points, in order: 0, 1, 2, 3, 4, 5, 6
@@ -78,16 +85,8 @@ run <- mc_run(
 ## Output
 
 <p align="justify">
-<code>run$completed</code> holds every measured and imputed value on the CLR scale, with one row per taxon in the order of <code>demo$abundance</code> and the caller's sample names. The run creates a column only when a subject has no sample at a time point. For infant B005, <code>LIB_004</code> and <code>LIB_005</code> are the samples at time points 3 and 5. The run names the column it creates for time point 4 <code>B005_4</code> from the subject and time point. Inspect these three columns.
+<code>run$completed</code> holds every measured and imputed value on the CLR scale, with one row per taxon in the order of <code>demo$abundance</code> and the caller's sample names.
 </p>
-
-```r
-run$completed[, c("LIB_004", "LIB_005", "B005_4")]
-#>      LIB_004  LIB_005   B005_4
-#> 1  8.3500923 7.074724 2.945243
-#> 2 -0.2042848 8.654539 1.801062
-#> 3  1.9904648 6.236074 2.345317
-```
 
 <p align="justify">
 <code>run$metadata</code> keeps the caller's metadata columns and has one row per sample, including those created during imputation. Each new row gives the subject and time point and is marked as imputed. Inspect the first three rows marked this way.
