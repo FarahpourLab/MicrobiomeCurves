@@ -101,7 +101,7 @@ Six subjects at three time points would give 18 samples. There are 17 samples be
 - `use_outliers = TRUE` removes the trajectories that lie furthest from the others before the fit. The default is `FALSE`.
 - `min_observed` is the smallest number of measured time points a subject needs, 2 by default. A subject with fewer stops the run with an error that names it.
 
-The run below uses raw counts and `C = 1`.
+The run below uses raw counts.
 
 ```r
 run <- mc_run(
@@ -109,8 +109,7 @@ run <- mc_run(
     sample_col     = "SampleID",
     subject_col    = "SubjectID",
     time_col       = "Day",
-    abundance_type = "raw",   # counts; use "clr" if already transformed
-    C = 1                     # pool all subjects when fitting each taxon
+    abundance_type = "raw"    # counts; use "clr" if already transformed
 )
 #> Transforming raw abundances to centred log-ratios.
 #> Design: 4 taxa, 17 samples, 6 subjects, 3 time points.
@@ -132,10 +131,10 @@ The completed table, <code>run$completed</code>, is on the CLR scale. It keeps t
 ```r
 run$completed[, c("taxon", "S007", "S008", "SUB03_14")]
 #>              taxon       S007       S008   SUB03_14
-#> 1      Bacteroides  1.1974978  1.2426037  1.1927829
-#> 2 Faecalibacterium  0.4594553  0.4000791  0.4506977
-#> 3  Bifidobacterium -0.4492115 -0.3155409 -0.3439343
-#> 4      Akkermansia -1.2077415 -1.3271418 -1.2338819
+#> 1      Bacteroides  1.1974978  1.2426037  1.1496011
+#> 2 Faecalibacterium  0.4594553  0.4000791  0.4724184
+#> 3  Bifidobacterium -0.4492115 -0.3155409 -0.3364466
+#> 4      Akkermansia -1.2077415 -1.3271418 -1.3886618
 
 run$metadata[run$metadata$imputed, ]
 #>      sample subject time time_label imputed SampleID SubjectID Day
@@ -149,7 +148,7 @@ Use <code>mc_uncertainty()</code> to retrieve the imputed value and the lower an
 ```r
 mc_uncertainty(run, "Bacteroides")
 #>       subject time time_label  imputed    lower    upper         se
-#> lower   SUB03   14         14 1.192783 1.052037 1.333529 0.07180932
+#> lower   SUB03   14         14 1.149601 1.103071 1.196131 0.02373994
 ```
 
 ## Downstream analysis
