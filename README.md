@@ -14,10 +14,6 @@ For each taxon, the package fits an FPCA model to the subjects' centred log-rati
 
 ![Missing samples, the fitted trajectory with its interval, and the completed table](man/figures/README-overview.png)
 
-<p align="justify">
-The figure traces three steps from missing samples to a completed table through the Issue, Method and Output panels. <b>Issue</b> marks missing samples in a grid of subjects by time points and pairs a subject's actual trajectory with the line drawn across a missing time point. The flat line makes the trajectory look stable and obscures the change. <b>Method</b> shows one subject's measured values as blue dots, the other subjects' trajectories in grey and the imputed sample as a yellow dot within a blue prediction band. The imputed value follows the subject's measurements and the shape shared by the other subjects, with the band showing the uncertainty of that value. <b>Output</b> shows the grid with every missing sample imputed. Below it, clustering subjects by trajectory pattern shows one way to use the completed data in downstream analyses.
-</p>
-
 ## Installation
 
 MicrobiomeCurves requires R 4.5.0 or later.
