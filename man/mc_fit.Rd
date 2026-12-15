@@ -6,7 +6,7 @@
 \usage{
 mc_fit(
   prep,
-  C = NULL,
+  C = 1,
   cluster_method = c("fpca", "kmeans_fd"),
   use_outliers = FALSE,
   seed = 123,
@@ -17,9 +17,10 @@ mc_fit(
 \item{prep}{A list returned by \code{\link{mc_prepare}} containing
 parsed data, replicate-time mapping, and masking information.}
 
-\item{C}{Integer. Number of clusters for grouping subject trajectories.
-If \code{C = 1}, no clustering is performed and a single FPCA model is
-used.}
+\item{C}{Integer or \code{NULL}. Number of clusters for grouping subject
+trajectories. The default, \code{C = 1}, performs no clustering and fits
+a single FPCA model to all subjects. \code{NULL} selects the number per
+taxon by mean silhouette width.}
 
 \item{cluster_method}{Character. How subjects are grouped once the taxon
 has been fitted. Both routes start from the same FPCA fit.
@@ -111,9 +112,9 @@ prep <- mc_prepare(
     mask_list = cell
 )
 
-# C = 1 pools all subjects. C = NULL picks C per taxon by silhouette
-# width, which is slower.
-fit <- suppressWarnings(mc_fit(prep, C = 1))
+# The default, C = 1, pools all subjects. C = NULL picks C per taxon
+# by silhouette width, which is slower.
+fit <- suppressWarnings(mc_fit(prep))
 
 class(fit)
 head(fit$pred_long[, c("species", "rep", "time", "imputed_value")])

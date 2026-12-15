@@ -119,7 +119,7 @@ mc_cell_interval <- function(fit, W_sp, clusters, rep_id, time_id) {
 #' run <- suppressWarnings(mc_run(
 #'     demo$abundance, demo$metadata,
 #'     sample_col = "sample", subject_col = "subject", time_col = "time",
-#'     C = 1, verbose = FALSE
+#'     verbose = FALSE
 #' ))
 #'
 #' mc_uncertainty(run, rownames(demo$abundance)[1])

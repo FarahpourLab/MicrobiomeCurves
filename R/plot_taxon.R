@@ -56,7 +56,7 @@
 #' run <- suppressWarnings(mc_run(
 #'     demo$abundance, demo$metadata,
 #'     sample_col = "sample", subject_col = "subject", time_col = "time",
-#'     C = 1, verbose = FALSE
+#'     verbose = FALSE
 #' ))
 #'
 #' tx <- rownames(demo$abundance)[1]

@@ -98,7 +98,7 @@ mc_encode_samples <- function(subject, time) {
 #'
 #' out <- suppressWarnings(
 #'     mc_run(small, subject_col = "subject", time_col = "timepoint",
-#'         C = 1, verbose = FALSE)
+#'         verbose = FALSE)
 #' )
 #'
 #' assayNames(out)

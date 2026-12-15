@@ -18,7 +18,7 @@ mc_run(dat, ...)
   abundance_type = c("clr", "raw"),
   pseudocount = "auto",
   out_dir = NULL,
-  C = NULL,
+  C = 1,
   cluster_method = c("fpca", "kmeans_fd"),
   use_outliers = FALSE,
   seed = 123,
@@ -37,7 +37,7 @@ mc_run(dat, ...)
   abundance_type = c("clr", "raw"),
   pseudocount = "auto",
   out_dir = NULL,
-  C = NULL,
+  C = 1,
   cluster_method = c("fpca", "kmeans_fd"),
   use_outliers = FALSE,
   seed = 123,
@@ -92,7 +92,8 @@ warnings raised are all on the returned object, as \code{$design},
 \code{$missing} and \code{$warnings}.}
 
 \item{C}{Integer or \code{NULL}. Number of trajectory clusters, passed
-straight to \code{\link{mc_fit}}. \code{NULL} selects C per taxon by mean
+straight to \code{\link{mc_fit}}. The default, \code{1}, fits one
+model to all subjects. \code{NULL} selects C per taxon by mean
 silhouette width.}
 
 \item{cluster_method}{Character, passed to \code{\link{mc_fit}}.}
@@ -217,7 +218,7 @@ head(demo$metadata, 3)
 run <- suppressWarnings(mc_run(
     demo$abundance, demo$metadata,
     sample_col = "sample", subject_col = "subject", time_col = "time",
-    C = 1, verbose = FALSE
+    verbose = FALSE
 ))
 
 # what was missing, and why
@@ -234,7 +235,7 @@ out <- file.path(tempdir(), "imputation")
 run2 <- suppressWarnings(mc_run(
     demo$abundance, demo$metadata,
     sample_col = "sample", subject_col = "subject", time_col = "time",
-    out_dir = out, C = 1, verbose = FALSE
+    out_dir = out, verbose = FALSE
 ))
 basename(run2$files)
 
@@ -252,7 +253,7 @@ small <- se[1:3, keep]
 
 out <- suppressWarnings(
     mc_run(small, subject_col = "subject", time_col = "timepoint",
-        C = 1, verbose = FALSE)
+        verbose = FALSE)
 )
 
 assayNames(out)

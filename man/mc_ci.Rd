@@ -85,7 +85,7 @@ prep <- mc_prepare(
 # use_outliers = FALSE because mc_ci() and mc_plot() read the
 # clustering, which leaves out a subject screened out as an
 # outlier for that taxon.
-fit <- suppressWarnings(mc_fit(prep, C = 1, use_outliers = FALSE))
+fit <- suppressWarnings(mc_fit(prep))
 
 # analytic intervals are cheap
 ci <- suppressWarnings(

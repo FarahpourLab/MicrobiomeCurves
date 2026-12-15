@@ -53,7 +53,7 @@ NULL
 #'     mask_list = cell
 #' )
 #'
-#' fit <- suppressWarnings(mc_fit(prep, C = 1))
+#' fit <- suppressWarnings(mc_fit(prep))
 #'
 #' metrics <- mc_metrics(fit)
 #'

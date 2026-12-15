@@ -135,9 +135,10 @@ NULL
 #'
 #' @param prep A list returned by \code{\link{mc_prepare}} containing
 #'   parsed data, replicate-time mapping, and masking information.
-#' @param C Integer. Number of clusters for grouping subject trajectories.
-#'   If \code{C = 1}, no clustering is performed and a single FPCA model is
-#'   used.
+#' @param C Integer or \code{NULL}. Number of clusters for grouping subject
+#'   trajectories. The default, \code{C = 1}, performs no clustering and fits
+#'   a single FPCA model to all subjects. \code{NULL} selects the number per
+#'   taxon by mean silhouette width.
 #' @param cluster_method Character. How subjects are grouped once the taxon
 #'   has been fitted. Both routes start from the same FPCA fit.
 #'   \describe{
@@ -204,9 +205,9 @@ NULL
 #'     mask_list = cell
 #' )
 #'
-#' # C = 1 pools all subjects. C = NULL picks C per taxon by silhouette
-#' # width, which is slower.
-#' fit <- suppressWarnings(mc_fit(prep, C = 1))
+#' # The default, C = 1, pools all subjects. C = NULL picks C per taxon
+#' # by silhouette width, which is slower.
+#' fit <- suppressWarnings(mc_fit(prep))
 #'
 #' class(fit)
 #' head(fit$pred_long[, c("species", "rep", "time", "imputed_value")])
@@ -217,7 +218,7 @@ NULL
 #' \code{\link{mc_run}}
 #'
 #' @export
-mc_fit <- function(prep, C = NULL,
+mc_fit <- function(prep, C = 1,
                     cluster_method = c("fpca", "kmeans_fd"),
                     use_outliers = FALSE, seed = 123, verbose = FALSE) {
     say <- function(...) if (isTRUE(verbose)) message(...)

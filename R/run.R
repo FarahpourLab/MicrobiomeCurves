@@ -207,7 +207,8 @@ mc_detect_missing <- function(
 #'   warnings raised are all on the returned object, as \code{$design},
 #'   \code{$missing} and \code{$warnings}.
 #' @param C Integer or \code{NULL}. Number of trajectory clusters, passed
-#'   straight to \code{\link{mc_fit}}. \code{NULL} selects C per taxon by mean
+#'   straight to \code{\link{mc_fit}}. The default, \code{1}, fits one
+#'   model to all subjects. \code{NULL} selects C per taxon by mean
 #'   silhouette width.
 #' @param cluster_method Character, passed to \code{\link{mc_fit}}.
 #' @param use_outliers Logical, passed to \code{\link{mc_fit}}.
@@ -266,7 +267,7 @@ mc_detect_missing <- function(
 #' run <- suppressWarnings(mc_run(
 #'     demo$abundance, demo$metadata,
 #'     sample_col = "sample", subject_col = "subject", time_col = "time",
-#'     C = 1, verbose = FALSE
+#'     verbose = FALSE
 #' ))
 #'
 #' # what was missing, and why
@@ -283,7 +284,7 @@ mc_detect_missing <- function(
 #' run2 <- suppressWarnings(mc_run(
 #'     demo$abundance, demo$metadata,
 #'     sample_col = "sample", subject_col = "subject", time_col = "time",
-#'     out_dir = out, C = 1, verbose = FALSE
+#'     out_dir = out, verbose = FALSE
 #' ))
 #' basename(run2$files)
 #'
@@ -307,7 +308,7 @@ setMethod("mc_run", "data.frame", function(
     abundance_type = c("clr", "raw"),
     pseudocount = "auto",
     out_dir = NULL,
-    C = NULL,
+    C = 1,
     cluster_method = c("fpca", "kmeans_fd"),
     use_outliers = FALSE,
     seed = 123,
@@ -336,7 +337,7 @@ setMethod("mc_run", "matrix", function(
     abundance_type = c("clr", "raw"),
     pseudocount = "auto",
     out_dir = NULL,
-    C = NULL,
+    C = 1,
     cluster_method = c("fpca", "kmeans_fd"),
     use_outliers = FALSE,
     seed = 123,
@@ -380,7 +381,7 @@ setMethod("mc_run", "matrix", function(
 #'
 #' @keywords internal
 #' @noRd
-mc_run_wide <- function(dat, taxon_col = "OTU_ID", C = NULL,
+mc_run_wide <- function(dat, taxon_col = "OTU_ID", C = 1,
                          cluster_method = "fpca", use_outliers = FALSE,
                          seed = 123, times = NULL, parse_fun = NULL,
                          make_col = NULL, min_observed = 2, verbose = TRUE,

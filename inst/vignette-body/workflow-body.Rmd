@@ -41,7 +41,7 @@ Trajectories below the 5 percent depth quantile are flagged and removed before t
 
 Panel e shows the optional clustering step, controlled by the package argument `C`. Clustering lets the final fit borrow most strongly from subjects whose trajectories are similar to that of the target subject. The FPCA model is fitted again within the target subject's cluster before the missing value is calculated.
 
-With `C = 1`, all subjects are pooled into one cluster. This is the fastest route. With `C = NULL`, the package chooses the number of clusters separately for each taxon by mean silhouette width.
+With `C = 1`, the default, all subjects are pooled into one cluster. This is the fastest route. With `C = NULL`, the package chooses the number of clusters separately for each taxon by mean silhouette width.
 
 The `cluster_method` argument controls what is clustered. The default, `"fpca"`, applies k-means to the FPCA scores. The alternative, `"kmeans_fd"`, applies functional k-means to the fitted trajectories through `fda.usc::kmeans.fd`. If functional k-means fails on a small set of trajectories, the package falls back to `"fpca"` and counts and reports every fallback.
 
