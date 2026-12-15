@@ -1,7 +1,7 @@
 # MicrobiomeCurves
 
 <!-- badges: start -->
-[![check-bioc](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml/badge.svg)](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/check-bioc.yaml)
+[![quick-tests](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/quick-tests.yaml/badge.svg)](https://github.com/FarahpourLab/MicrobiomeCurves/actions/workflows/quick-tests.yaml)
 <!-- badges: end -->
 
 <p align="justify">
